@@ -180,6 +180,7 @@ div[style*="flex:1 1 45%"]:nth-child(4){background:color-mix(in srgb,#06b6d4 13%
 </head><body>
 <div class="w">
  <div class="top"><h1><span class="lg">৳</span>আয় ব্যয় হিসাব</h1><div style="display:flex;gap:8px"><button class="ib" id="bl" title="সতর্কতা" style="position:relative">🔔<span id="bb" class="bdg"></span></button><button class="ib" id="cl" title="ক্লাউড, ব্যাকআপ ও রিপোর্ট">⚙️</button><button class="ib" id="cp" title="CSV কপি">📋</button><button class="ib" id="th">🌓</button></div></div>
+ <div style="display:flex;gap:8px;margin-bottom:12px"><select id="bks" style="flex:1;min-width:0"></select><button type="button" class="ib" id="bka" title="নতুন হিসাব">➕</button><button type="button" class="ib" id="bkr" title="নাম বদল">✏️</button><button type="button" class="ib" id="bkd" title="মুছুন">🗑️</button></div>
  <button type="button" class="sv" id="au2" style="display:none;width:100%;margin-bottom:12px">🔐 Gmail দিয়ে লগইন করুন — অটো ব্যাকআপ</button>
  <div style="position:relative"><div class="gr" id="gr"></div><div id="cs2"></div></div><div class="top"><button class="ib" id="pv">‹</button><div class="mn"><select id="sm" style="width:auto"></select><select id="sy" style="width:auto"></select></div><button class="ib" id="nx">›</button></div>
  <div id="mini"></div><div class="hero"><div id="rg"></div><small>মাসের ব্যালেন্স</small><div class="b" id="bal" style="margin-bottom:8px"></div><div id="mst" style="display:inline-block;background:rgba(255,255,255,.22);padding:5px 12px;border-radius:20px;font-weight:700;font-size:14px;margin-bottom:14px"></div>
@@ -204,6 +205,10 @@ div[style*="flex:1 1 45%"]:nth-child(4){background:color-mix(in srgb,#06b6d4 13%
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+const BK=(()=>{try{return localStorage.getItem('h_cur')||''}catch(e){return''}})(),SUF=BK?'_'+BK:'';
+function books(){let L=[];try{L=JSON.parse(localStorage.getItem('h_books')||'[]')}catch(e){}if(!L.some(b=>b.id===''))L.unshift({id:'',n:'প্রধান হিসাব',t:0});return L}
+</script>
+<script>
 const CE={'খাবার':['🍛','#f59e0b'],'বাজার/গ্রোসারি':['🛒','#eab308'],'রেস্টুরেন্ট':['🍽️','#fb923c'],'নাস্তা ও চা':['☕','#d97706'],'যাতায়াত':['🚌','#3b82f6'],'রাইড শেয়ার':['🚕','#2563eb'],'জ্বালানি (তেল/গ্যাস)':['⛽','#0ea5e9'],'গাড়ির খরচ':['🔧','#64748b'],'ভ্রমণ':['✈️','#6366f1'],'বাসা ভাড়া':['🏠','#8b5cf6'],'বিল':['💡','#06b6d4'],'কেনাকাটা':['🛍️','#ec4899'],'স্বাস্থ্য':['💊','#ef4444'],'শিক্ষা':['📚','#10b981'],'বিনোদন':['🎬','#f97316'],'মোবাইল/ইন্টারনেট':['📱','#14b8a6'],'পোশাক':['👕','#d946ef'],'ঘরের জিনিস':['🛋️','#a16207'],'সন্তান/পরিবার':['👨‍👩‍👧','#f43f5e'],'দান/যাকাত':['🤲','#22c55e'],'জারিমানা/সার্ভিস চার্জ':['🧾','#78716c'],'ঋণ/কিস্তি':['💳','#dc2626'],'সঞ্চয়/বিনিয়োগ':['🏦','#0d9488'],'ব্যক্তিগত প্রয়োজন':['🙋','#a855f7'],'উপহার / হাদিয়া':['🎁','#e11d48'],'বকশিশ / টিপস':['💁','#f59e0b'],'অন্যান্য ব্যয়':['📦','#94a3b8']};
 const CI={'বেতন':['💼','#12a870'],'ব্যবসা':['🏪','#0ea5e9'],'উপহার':['🎁','#e879f9'],'ফ্রিল্যান্স':['💻','#6366f1'],'বোনাস':['🎉','#f59e0b'],'ভাড়া আয়':['🏘️','#8b5cf6'],'বিনিয়োগ/লভ্যাংশ':['📈','#14b8a6'],'উপহার / হাদিয়া (প্রাপ্ত)':['🎀','#e879f9'],'বকশিশ / টিপস (প্রাপ্ত)':['💰','#eab308'],'পুরস্কার / ইনসেন্টিভ':['🏆','#f59e0b'],'অন্যান্য আয়':['💵','#84cc16']};
 const CAT=Object.assign({},CE,CI),$=s=>document.querySelector(s);
@@ -212,8 +217,8 @@ const bn=n=>Math.round(n).toLocaleString(NL),tk=n=>'৳'+bn(n);
 const MN=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const ymOf=d=>d.slice(0,7),today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let tx=[],bud={},ym=today().slice(0,7),tab='o',ty='e',eid=null,q='',ft='all',last=null,tt;
-try{tx=JSON.parse(localStorage.getItem('h_tx')||'[]');bud=JSON.parse(localStorage.getItem('h_b')||'{}')}catch(e){}
-const save=()=>{TS=Date.now();lsSave();push()};
+try{tx=JSON.parse(localStorage.getItem('h_tx'+SUF)||'[]');bud=JSON.parse(localStorage.getItem('h_b'+SUF)||'{}')}catch(e){}
+const save=()=>{TS=Date.now();try{localStorage.setItem('h_d'+SUF,'1')}catch(e){}lsSave();push()};
 const shift=(k,n)=>{let[y,m]=k.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')};
 const sum=(k,t)=>tx.filter(x=>ymOf(x.date)===k&&x.type===t).reduce((a,x)=>a+x.amt,0);
 function toast(m,undo){const t=$('#ts');t.innerHTML=m+(undo?'<button id="ud">ফেরত আনুন</button>':'');t.style.display='block';if(undo)$('#ud').onclick=()=>{undo();t.style.display='none';save();render()};clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',4000)}
@@ -301,8 +306,8 @@ $('#pv').onclick=()=>{ym=shift(ym,-1);render()};$('#nx').onclick=()=>{ym=shift(y
 $('#th').onclick=()=>{const d=document.documentElement,dk=getComputedStyle(d).getPropertyValue('--bg').trim()==='#0f1420';d.dataset.theme=dk?'light':'dark'};
 $('#cp').onclick=async()=>{const csv='তারিখ,ধরন,ক্যাটেগরি,পরিমাণ,নোট\n'+tx.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[fmtA(x.date),x.type==='i'?'আয়':'ব্যয়',x.cat,x.amt,'"'+x.note.replace(/"/g,'""')+'"'].join(',')).join('\n');
 try{await navigator.clipboard.writeText(csv);toast('📋 CSV কপি হয়েছে — Excel/Sheets-এ পেস্ট করুন')}catch(e){toast('কপি করা যায়নি')}};
-let TS=+(function(){try{return localStorage.getItem('h_ts')}catch(e){}})()||0,DB=null,UID=null,cst='⚪ ক্লাউড চালু নেই — ব্যাকআপ ফাইল ব্যবহার করুন',pt;
-const lsSave=()=>{try{localStorage.setItem('h_tx',JSON.stringify(tx));localStorage.setItem('h_b',JSON.stringify(bud));localStorage.setItem('h_ts',String(TS))}catch(e){}};
+let TS=+(function(){try{return localStorage.getItem('h_ts'+SUF)}catch(e){}})()||0,DB=null,UID=null,cst='⚪ ক্লাউড চালু নেই — ব্যাকআপ ফাইল ব্যবহার করুন',pt;
+const lsSave=()=>{try{localStorage.setItem('h_tx'+SUF,JSON.stringify(tx));localStorage.setItem('h_b'+SUF,JSON.stringify(bud));localStorage.setItem('h_ts'+SUF,String(TS))}catch(e){}};
 const setCs=m=>{cst=m;const e=$('#cs');if(e)e.textContent=m;if(m.indexOf('✓')>-1)LS=new Date();cs2()};
 // ===== এখানে আপনার Firebase config বসান =====
 const firebaseConfig = {
@@ -316,8 +321,9 @@ const firebaseConfig = {
 // ============================================
 let AUTH=null,FS=null,dirty=false;
 const ownerGet=()=>{try{return localStorage.getItem('h_uid')}catch(e){return null}};
-const wipeLocal=()=>{try{['h_tx','h_b','h_ts','h_uid','h_bk'].forEach(k=>localStorage.removeItem(k))}catch(e){}};
-const root=()=>FS.collection('hisab').doc(UID);
+const wipeLocal=()=>{try{Object.keys(localStorage).filter(k=>/^h_(tx|b|ts|uid|bk|books|cur|d)(_|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const base=()=>FS.collection('hisab').doc(UID);
+const root=()=>BK?base().collection('books').doc(BK):base();
 function initCloud(){
  if(!window.firebase||firebaseConfig.apiKey.startsWith('PASTE')){setCs('⚪ ক্লাউড চালু নেই — Firebase config বসান');$('#au').style.display='none';return}
  firebase.initializeApp(firebaseConfig);AUTH=firebase.auth();FS=firebase.firestore();
@@ -340,10 +346,11 @@ async function load(u){
  $('#au').textContent=u?'🚪 লগআউট ('+u.email+')':'🔐 Gmail দিয়ে লগইন';
  if(!u){setCs('⚪ ক্লাউড চালু নেই — Gmail দিয়ে লগইন করুন');return}
  UID=u.uid;
- const own=ownerGet();
- if(own&&own!==UID){wipeLocal();location.reload();return}
+ const prev=ownerGet(),own=localStorage.getItem('h_uid'+SUF);
+ if(prev&&prev!==UID){wipeLocal();location.reload();return}
  try{
   setCs('☁️ সিঙ্ক হচ্ছে...');
+  await syncBooks();
   const m=await root().get({source:'server'}),md=m.exists?m.data():null;
   if(md){
    const qs=await root().collection('years').get({source:'server'});
@@ -352,9 +359,9 @@ async function load(u){
    if(!own&&tx.length){const ids=new Set(all.map(x=>x.id));tx=all.concat(tx.filter(x=>!ids.has(x.id)));bud=Object.assign({},bud,cb);TS=Date.now()}
    else if(!own||md.ts>=TS){tx=all;bud=cb;TS=md.ts}
   }
-  localStorage.setItem('h_uid',UID);
+  localStorage.setItem('h_uid',UID);localStorage.setItem('h_uid'+SUF,UID);
   DB=FS;applyCats();lsSave();render();
-  if(!md||md.ts!==TS)await pushNow();else setCs('☁️ ক্লাউড আপ-টু-ডেট ✓');
+  if(!md||md.ts!==TS)await pushNow();else{localStorage.removeItem('h_d'+SUF);setCs('☁️ ক্লাউড আপ-টু-ডেট ✓')}
  }catch(e){setCs('⚠️ ক্লাউড সংযোগে সমস্যা — পরে আবার খুলুন')}
 }
 function push(){if(!DB)return;dirty=true;setCs('☁️ সিঙ্ক হচ্ছে...');clearTimeout(pt);pt=setTimeout(pushNow,1500)}
@@ -366,7 +373,7 @@ async function pushNow(){
   qs.docs.forEach(d=>{if(!by[d.id])batch.delete(d.ref)});
   for(const k in by)batch.set(col.doc(k),{items:by[k]});
   batch.set(root(),{ts:TS,bud:JSON.stringify(bud)});
-  await batch.commit();dirty=false;setCs('☁️ ক্লাউডে সিঙ্ক হয়েছে ✓');return true;
+  await batch.commit();dirty=false;localStorage.removeItem('h_d'+SUF);setCs('☁️ ক্লাউডে সিঙ্ক হয়েছে ✓');return true;
  }catch(e){setCs('⚠️ সিঙ্ক ব্যর্থ — পরের পরিবর্তনে আবার চেষ্টা হবে');return false}
 }
 $('#au2').onclick=()=>$('#au').click();
@@ -375,6 +382,8 @@ $('#au').onclick=async()=>{
  if(AUTH.currentUser){
   clearTimeout(pt);
   if(!(await pushNow())){toast('সিঙ্ক হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');return}
+  const left=books().find(b=>!b.del&&b.id!==BK&&localStorage.getItem('h_d'+(b.id?'_'+b.id:'')));
+  if(left){toast('আগে “'+left.n+'” হিসাবটি খুলে সিঙ্ক করুন');return}
   await AUTH.signOut();wipeLocal();location.reload();
  }else{
   try{await AUTH.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){toast('লগইন হয়নি')}
@@ -502,5 +511,29 @@ if(bud._cats&&!bud._m2){const c=cfg(),add=(t,a,af)=>{if(c[t].some(x=>x[0]===a[0]
 cs2();
 applyCats();
 genRec();render();initCloud();
+
+const putBooks=L=>{localStorage.setItem('h_books',JSON.stringify(L));drawBooks();if(DB)base().collection('meta').doc('books').set({list:L}).catch(()=>{})};
+async function syncBooks(){
+ const ref=base().collection('meta').doc('books'),d=await ref.get({source:'server'}),M={};
+ (d.exists?d.data().list:[]).concat(books()).forEach(b=>{const o=M[b.id];if(!o||b.t>o.t)M[b.id]=b});
+ const L=Object.values(M).sort((a,b)=>(a.id>b.id)-(a.id<b.id));
+ localStorage.setItem('h_books',JSON.stringify(L));drawBooks();await ref.set({list:L});
+ if(BK&&M[BK]&&M[BK].del)await go('');
+}
+function drawBooks(){
+ const e=$('#bks');e.textContent='';
+ books().filter(b=>!b.del).forEach(b=>e.add(new Option('📒 '+b.n,b.id,false,b.id===BK)));
+ $('#bkd').style.display=BK?'':'none';
+}
+async function go(id){
+ clearTimeout(pt);
+ if(DB)await Promise.race([pushNow(),new Promise(r=>setTimeout(r,3000))]);
+ localStorage.setItem('h_cur',id);location.reload();
+}
+$('#bks').onchange=e=>go(e.target.value);
+$('#bka').onclick=()=>{const n=(prompt('নতুন হিসাবের নাম (যেমন: ব্যবসা)')||'').trim();if(!n)return;const id=Date.now().toString(36);putBooks(books().concat({id,n,t:Date.now()}));go(id)};
+$('#bkr').onclick=()=>{const L=books(),b=L.find(x=>x.id===BK),n=(prompt('হিসাবের নতুন নাম',b.n)||'').trim();if(!n)return;b.n=n;b.t=Date.now();putBooks(L)};
+$('#bkd').onclick=()=>{const L=books(),b=L.find(x=>x.id===BK);if(!BK||!confirm('“'+b.n+'” হিসাবটি মুছে ফেলবেন?'))return;b.del=true;b.t=Date.now();putBooks(L);go('')};
+drawBooks();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body></html>
