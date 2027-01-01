@@ -349,10 +349,13 @@ function acct(u){
  const box=$('#ai');box.textContent='';box.style.display=u?'flex':'none';if(!u)return;
  const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.style.cssText=c;return e};
  if(u.photoURL){const im=el('img','','width:52px;height:52px;border-radius:50%;flex:none');im.referrerPolicy='no-referrer';im.src=u.photoURL;box.appendChild(im)}
- const d=el('div','','min-width:0;font-size:13px;line-height:1.7;overflow-wrap:anywhere');
+ const d=el('details','','flex:1;min-width:0;font-size:13px;line-height:1.7;overflow-wrap:anywhere');
  const t=v=>v?new Date(v).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}):'—';
- d.appendChild(el('b',u.displayName||'নাম নেই','display:block;font-size:15px'));
- [u.email,'অ্যাকাউন্ট যুক্ত হয়েছে: '+t(u.metadata.creationTime),'শেষবার লগইন বাটন দিয়ে ঢোকা: '+t(u.metadata.lastSignInTime)].forEach(x=>d.appendChild(el('div',x)));
+ const sm=el('summary','','cursor:pointer');
+ sm.appendChild(el('b',u.displayName||'নাম নেই','font-size:15px'));
+ sm.appendChild(el('div',u.email));
+ d.appendChild(sm);
+ ['অ্যাকাউন্ট যুক্ত হয়েছে: '+t(u.metadata.creationTime),'শেষবার লগইন বাটন দিয়ে ঢোকা: '+t(u.metadata.lastSignInTime)].forEach(x=>d.appendChild(el('div',x)));
  const ls=el('div');ls.id='lsy';d.appendChild(ls);
  box.appendChild(d);showSync();
 }
