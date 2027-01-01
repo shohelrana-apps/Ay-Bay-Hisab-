@@ -177,10 +177,26 @@ div[style*="flex:1 1 45%"]:nth-child(4){background:color-mix(in srgb,#06b6d4 13%
 </style><link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b8f82">
 <link rel="icon" href="icon-192.png">
+<style>
+body.tl .w{padding-top:11px}
+body.tl .w>.top{margin-bottom:9px}
+body.tl .top h1{font-size:20px;gap:8px}
+body.tl .lg{width:31px;height:31px;font-size:17px;border-radius:10px}
+body.tl .ib{width:35px;height:35px;font-size:15px;border-radius:12px}
+body.tl #bkbar{margin-bottom:9px!important}
+body.tl #bks,body.tl .mn select{padding:7px 12px;font-size:15px;border-radius:13px}
+body.tl #au2{padding:9px!important;font-size:14px;margin-bottom:9px!important}
+body.tl .gr{font-size:16px;min-height:36px;margin:0 2px 6px}
+body.tl #cs2{padding:5px 11px;font-size:12px}
+body.tl #mini{padding:8px 12px;font-size:13px;border-radius:14px}
+body.tl .tools{margin:9px 0}
+body.tl .tools input,body.tl .tools select{padding:9px 12px;font-size:15px;border-radius:13px}
+body.tl .tools .dpb{padding:9px 12px!important;min-height:0!important;height:auto!important;font-size:15px;border-radius:13px}
+</style>
 </head><body>
 <div class="w">
  <div class="top"><h1><span class="lg">৳</span>আয় ব্যয় হিসাব</h1><div style="display:flex;gap:8px"><button class="ib" id="bl" title="সতর্কতা" style="position:relative">🔔<span id="bb" class="bdg"></span></button><button class="ib" id="cl" title="ক্লাউড, ব্যাকআপ ও রিপোর্ট">⚙️</button><button class="ib" id="cp" title="CSV কপি">📋</button><button class="ib" id="th">🌓</button></div></div>
- <div style="display:flex;gap:8px;margin-bottom:12px"><select id="bks" style="flex:1;min-width:0"></select><button type="button" class="ib" id="bka" title="নতুন হিসাব">➕</button><button type="button" class="ib" id="bkr" title="নাম বদল">✏️</button><button type="button" class="ib" id="bkd" title="মুছুন">🗑️</button></div>
+ <div id="bkbar" style="display:flex;gap:8px;margin-bottom:12px"><select id="bks" style="flex:1;min-width:0"></select><button type="button" class="ib" id="bka" title="নতুন হিসাব">➕</button><button type="button" class="ib" id="bkr" title="নাম বদল">✏️</button><button type="button" class="ib" id="bkd" title="মুছুন">🗑️</button></div>
  <button type="button" class="sv" id="au2" style="display:none;width:100%;margin-bottom:12px">🔐 Gmail দিয়ে লগইন করুন — অটো ব্যাকআপ</button>
  <div style="position:relative"><div class="gr" id="gr"></div><div id="cs2"></div></div><div class="top"><button class="ib" id="pv">‹</button><div class="mn"><select id="sm" style="width:auto"></select><select id="sy" style="width:auto"></select></div><button class="ib" id="nx">›</button></div>
  <div id="mini"></div><div class="hero"><div id="rg"></div><small>মাসের ব্যালেন্স</small><div class="b" id="bal" style="margin-bottom:8px"></div><div id="mst" style="display:inline-block;background:rgba(255,255,255,.22);padding:5px 12px;border-radius:20px;font-weight:700;font-size:14px;margin-bottom:14px"></div>
@@ -321,7 +337,7 @@ const firebaseConfig = {
 // ============================================
 let AUTH=null,FS=null,dirty=false;
 const ownerGet=()=>{try{return localStorage.getItem('h_uid')}catch(e){return null}};
-const wipeLocal=()=>{try{Object.keys(localStorage).filter(k=>/^h_(tx|b|ts|uid|bk|books|cur|d)(_|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const wipeLocal=()=>{try{Object.keys(localStorage).filter(k=>/^h_(tx|b|ts|uid|bk|books|cur|d|sync)(_|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 const base=()=>FS.collection('hisab').doc(UID);
 const root=()=>BK?base().collection('books').doc(BK):base();
 function initCloud(){
@@ -336,9 +352,11 @@ function acct(u){
  const d=el('div','','min-width:0;font-size:13px;line-height:1.7;overflow-wrap:anywhere');
  const t=v=>v?new Date(v).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}):'—';
  d.appendChild(el('b',u.displayName||'নাম নেই','display:block;font-size:15px'));
- [u.email,'অ্যাকাউন্ট যুক্ত হয়েছে: '+t(u.metadata.creationTime),'শেষ লগইন: '+t(u.metadata.lastSignInTime)].forEach(x=>d.appendChild(el('div',x)));
- box.appendChild(d);
+ [u.email,'অ্যাকাউন্ট যুক্ত হয়েছে: '+t(u.metadata.creationTime),'শেষবার লগইন বাটন দিয়ে ঢোকা: '+t(u.metadata.lastSignInTime)].forEach(x=>d.appendChild(el('div',x)));
+ const ls=el('div');ls.id='lsy';d.appendChild(ls);
+ box.appendChild(d);showSync();
 }
+function showSync(ok){const k='h_sync'+SUF;if(ok)localStorage.setItem(k,String(Date.now()));const e=$('#lsy'),v=+localStorage.getItem(k);if(e)e.textContent='শেষ ব্যাকআপ: '+(v?new Date(v).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}):'—')}
 async function load(u){
  DB=null;
  acct(u);
@@ -361,7 +379,7 @@ async function load(u){
   }
   localStorage.setItem('h_uid',UID);localStorage.setItem('h_uid'+SUF,UID);
   DB=FS;applyCats();lsSave();render();
-  if(!md||md.ts!==TS)await pushNow();else{localStorage.removeItem('h_d'+SUF);setCs('☁️ ক্লাউড আপ-টু-ডেট ✓')}
+  if(!md||md.ts!==TS)await pushNow();else{localStorage.removeItem('h_d'+SUF);showSync(true);setCs('☁️ ক্লাউড আপ-টু-ডেট ✓')}
  }catch(e){setCs('⚠️ ক্লাউড সংযোগে সমস্যা — পরে আবার খুলুন')}
 }
 function push(){if(!DB)return;dirty=true;setCs('☁️ সিঙ্ক হচ্ছে...');clearTimeout(pt);pt=setTimeout(pushNow,1500)}
@@ -373,7 +391,7 @@ async function pushNow(){
   qs.docs.forEach(d=>{if(!by[d.id])batch.delete(d.ref)});
   for(const k in by)batch.set(col.doc(k),{items:by[k]});
   batch.set(root(),{ts:TS,bud:JSON.stringify(bud)});
-  await batch.commit();dirty=false;localStorage.removeItem('h_d'+SUF);setCs('☁️ ক্লাউডে সিঙ্ক হয়েছে ✓');return true;
+  await batch.commit();dirty=false;localStorage.removeItem('h_d'+SUF);showSync(true);setCs('☁️ ক্লাউডে সিঙ্ক হয়েছে ✓');return true;
  }catch(e){setCs('⚠️ সিঙ্ক ব্যর্থ — পরের পরিবর্তনে আবার চেষ্টা হবে');return false}
 }
 $('#au2').onclick=()=>$('#au').click();
